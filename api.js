@@ -1,7 +1,7 @@
 // api.js - jembatan GitHub Pages -> Google Apps Script (Inventory)
 // Meniru google.script.run supaya kode di index.html tidak perlu ditulis ulang.
 (function () {
-  var API_URL = "https://script.google.com/macros/s/AKfycbxp6WqDOkFnW071GzBbaxdt3XxiGIImp5bEBbaM6__ewhCckcozdx5k6bsZYCA3CLew/exec";
+  var API_URL = "https://script.google.com/macros/s/AKfycbx7au5d8PXA6ev-f8kTUIfGDC1Ffc9ZHphrxJnPRuzxGOtCcfK0hxbDYhzXYM30TX5c/exec";
 
   var token = "";
   try { token = localStorage.getItem("lsg_inv_token") || ""; } catch (e) {}
