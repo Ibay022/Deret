@@ -262,7 +262,7 @@ tbody tr:hover{background:#f8fafc}
       <div id="section-deret" class="hidden space-y-5">
         <div class="card">
           <div class="flex flex-col md:flex-row md:items-end gap-4 justify-between">
-            <div><h2 class="text-lg font-extrabold">Stock deret</h2><p class="text-sm mt-1" style="color:var(--mut)">Tambah barang deretmu, isi stok display, lalu hitungan per hari</p></div>
+            <div><h2 class="text-lg font-extrabold">Stock deret</h2><p class="text-sm mt-1" style="color:var(--mut)">Tambah barang deretmu, isi stok display, lalu hitungan per hari. Periode: <b id="dr-bulan">-</b></p></div>
             <div class="flex gap-3 items-end">
               <div id="dr-crew-box" class="hidden"><label class="lbl">Daftar milik</label><select id="dr-crew" class="inp" onchange="muatDeret()"></select></div>
               <div><label class="lbl">Tanggal ke-</label><input type="number" id="dr-tanggal" min="1" max="31" class="inp text-center font-bold" style="width:90px" onchange="muatDeret()"></div>
@@ -454,6 +454,8 @@ function tampilkanAplikasi(user) {
   const kepala = user.role === ROLE_HEAD;
   $('box-tambah-barang').classList.toggle('hidden', !kepala);
   $('th-aksi-master').classList.toggle('hidden', !kepala);
+  $('dr-tanggal').readOnly = !kepala;                     // crew tidak bisa ganti tanggal, Head Store boleh koreksi
+  $('dr-tanggal').style.opacity = kepala ? '' : '.6';
   setupSidebarMenu(user.role);
   muatBulan();
   syncDatabase(false);
@@ -486,7 +488,10 @@ function switchTab(tab, title, btn) {
   const target = $('section-' + tab); if (target) target.classList.remove('hidden');
   if (title) $('page-title').innerText = title;
   if (tab === 'logs') muatLogAktivitas();
-  if (tab === 'deret') muatDeret();
+  if (tab === 'deret') {
+    if (currentUser && currentUser.role !== ROLE_HEAD) $('dr-tanggal').value = new Date().getDate();   // crew selalu tanggal hari ini
+    muatDeret();
+  }
   if (tab === 'dashcrew') muatDashCrew();
   if (tab === 'dashboard') { muatPermintaan(); muatDashHead(); }
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('on'));
@@ -566,6 +571,7 @@ function muatDeret() {
   $('tabel-deret').innerHTML = '<tr><td colspan="4" class="text-center py-6" style="color:var(--mut)">Memuat...</td></tr>';
   google.script.run.withSuccessHandler(res => {
     deretItems = res.items || [];
+    if (res.periode) $('dr-bulan').innerText = namaBulan(res.periode);
     if (currentUser.role === ROLE_HEAD) {
       const sel = $('dr-crew'), cur = sel.value;
       sel.innerHTML = '<option value="">Daftar saya</option>' + (res.users || []).filter(u => u !== currentUser.username).map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
