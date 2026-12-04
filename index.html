@@ -411,7 +411,7 @@ header.sticky{background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) bl
           <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-5">
             <div><h2 class="text-lg font-extrabold">Daftar master barang</h2><p id="master-info-count" class="text-xs mt-0.5" style="color:var(--mut)">Menampilkan 0 produk</p></div>
             <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-              <div class="relative sm:w-60"><input type="text" id="filter-search" oninput="renderMasterDebounced()" placeholder="🔍 Cari nama / barcode" class="inp has-cam"><button type="button" class="cam-btn" onclick="bukaScan('master')" title="Scan dengan kamera" aria-label="Scan barcode dengan kamera">📷</button></div>
+              <div class="relative sm:w-60"><input type="text" id="filter-search" oninput="renderMasterDebounced()" onkeydown="if(event.key==='Enter'){event.preventDefault();cekHargaEnter()}" placeholder="🔍 Cari nama / barcode" class="inp has-cam"><button type="button" class="cam-btn" onclick="bukaScan('master')" title="Scan dengan kamera" aria-label="Scan barcode dengan kamera">📷</button></div>
               <select id="filter-kategori" onchange="resetPageAndRenderMaster()" class="inp sm:w-44"><option value="">Semua kategori</option></select>
             </div>
           </div>
@@ -509,6 +509,23 @@ header.sticky{background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) bl
     <div id="scan-reader" style="width:100%;min-height:220px;border-radius:12px;overflow:hidden;background:#0f172a"></div>
     <p id="scan-status" class="text-xs text-center mt-3" style="color:var(--mut)"></p>
     <button onclick="tutupScan()" class="btn btn-soft w-full mt-3">Batal</button>
+  </div>
+</div>
+
+<!-- POPUP CEK HARGA -->
+<div id="modal-harga" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" style="background:rgba(15,23,42,.55)" onclick="if(event.target===this)tutupHarga()">
+  <div class="card w-full max-w-sm text-center" style="padding:1.75rem">
+    <span id="hg-kat" class="badge">-</span>
+    <h3 id="hg-nama" class="text-lg font-extrabold mt-3 leading-snug"></h3>
+    <p id="hg-harga" class="text-4xl font-extrabold mt-4" style="color:var(--o2)"></p>
+    <div class="flex justify-center gap-6 mt-4 text-sm" style="color:var(--mut)">
+      <div><p class="text-xs">Stok</p><p id="hg-stok" class="text-lg font-extrabold" style="color:var(--ink)"></p></div>
+      <div><p class="text-xs">Barcode</p><p id="hg-barcode" class="font-mono text-sm font-semibold mt-1" style="color:var(--ink)"></p></div>
+    </div>
+    <div class="flex gap-2 mt-6">
+      <button onclick="tutupHarga()" class="btn btn-soft flex-1">Tutup</button>
+      <button onclick="scanLagi()" class="btn btn-o flex-1">📷 Scan lagi</button>
+    </div>
   </div>
 </div>
 
@@ -1167,7 +1184,12 @@ function hasilScan(kode) {
   tutupScan();
   if (navigator.vibrate) navigator.vibrate(60);
   if (mode === 'drfilter') { $('dr-filter').value = kode; ambilInputDeret(); renderDeret(); enterFilterDeret(); return; }
-  if (mode === 'master') { $('filter-search').value = kode; resetPageAndRenderMaster(); return; }
+  if (mode === 'master') {
+    $('filter-search').value = kode; resetPageAndRenderMaster();
+    const q = kode.toLowerCase(), item = allMasterItems.find(i => String(i.barcode).toLowerCase() === q);
+    if (item) tampilHarga(item); else toast('Barcode ' + kode + ' tidak ada di master barang');
+    return;
+  }
   $(mode + '-cari').value = kode;
   const q = kode.toLowerCase(), exact = allMasterItems.find(i => String(i.barcode).toLowerCase() === q);
   if (exact) { pilihProduk(exact.barcode, exact.nama, mode); toast('Barcode ditemukan: ' + exact.nama); }
@@ -1175,6 +1197,26 @@ function hasilScan(kode) {
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal-scan').classList.contains('hidden')) tutupScan(); });
+
+// ============ POPUP CEK HARGA ============
+function tampilHarga(i) {
+  $('hg-nama').innerText = i.nama;
+  $('hg-harga').innerText = rp(i.harga);
+  $('hg-kat').innerText = i.kategori || '-';
+  $('hg-barcode').innerText = i.barcode;
+  $('hg-stok').innerText = i.stok;
+  $('hg-stok').style.color = Number(i.stok) <= Number(i.stokMin) ? '#c62828' : '';
+  $('modal-harga').classList.remove('hidden');
+}
+function tutupHarga() { $('modal-harga').classList.add('hidden'); }
+function scanLagi() { tutupHarga(); bukaScan('master'); }
+// Enter di kolom cari (mis. barcode dari alat scan) dengan barcode yang pas = tampilkan popup harga
+function cekHargaEnter() {
+  const q = $('filter-search').value.trim().toLowerCase();
+  const item = q && allMasterItems.find(i => String(i.barcode).toLowerCase() === q);
+  if (item) tampilHarga(item);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupHarga(); });
 
 function logout() {
   try { localStorage.removeItem('petshop_user'); } catch (e) {}
